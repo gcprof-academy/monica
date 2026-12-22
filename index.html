@@ -29,68 +29,139 @@
 
 
     <!-- Contenitore principale a schermo intero (100vw x 100vh) -->
-    <main id="viewport" class="relative w-screen h-screen overflow-hidden bg-black flex items-center justify-center">
+    <main id="viewport" class="relative w-screen h-screen overflow-hidden bg-black flex items-center justify-center touch-none">
         
-        <!-- Immagine principale a schermo intero -->
-        <img id="fullscreen-photo" src="https://media.posterlounge.com/img/products/710000/701067/701067_poster.jpg" alt="Foto natalizia a schermo intero" class="w-full h-full object-cover transition-all duration-300 ease-in-out" onerror="this.onerror=null; this.src='https://placehold.co/1920x1080/111111/ffffff?text=Immagine+non+trovata';">
+        <!-- Wrapper dell'immagine per gestire zoom (scale) e spostamento (translate) in modo fluido -->
+        <div id="image-stage" class="w-full h-full flex items-center justify-center overflow-hidden cursor-grab active:cursor-grabbing">
+            <!-- Immagine principale: di default in modalità 'object-contain' per essere interamente visibile -->
+            <img id="fullscreen-photo" src="https://media.posterlounge.com/img/products/710000/701067/701067_poster.jpg" alt="Foto a schermo intero" draggable="false" class="max-w-full max-h-full w-full h-full object-contain origin-center will-change-transform transition-transform duration-150 ease-out" onerror="this.onerror=null; this.src='https://placehold.co/1920x1080/111111/ffffff?text=Immagine+non+trovata';">
+        </div>
 
-        <!-- Area di attivazione discreta in basso a destra: mostra i controlli al passaggio del mouse -->
-        <div id="controls-zone" class="fixed bottom-0 right-0 p-5 sm:p-6 z-50 group">
-            
-            <!-- Barra dei controlli discreta in stile glassmorphism -->
-            <div id="controls-bar" class="flex items-center gap-2 bg-black/65 backdrop-blur-md border border-white/15 rounded-full p-1.5 shadow-2xl opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity duration-300 ease-out">
-                <!-- Pulsante per alternare tra 'cover' (Riempi) e 'contain' (Adatta) -->
-                <button id="btn-fit" type="button" title="Alterna tra Riempi e Adatta" aria-label="Alterna modalità di adattamento immagine" class="flex items-center gap-2 px-3.5 py-2 rounded-full text-xs sm:text-sm font-medium text-white/90 hover:text-white hover:bg-white/15 active:scale-95 transition-all cursor-pointer">
-                    <!-- Icona Adatta / Riempi -->
-                    <svg id="icon-fit" class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 8V6a2 2 0 012-2h2M4 16v2a2 2 0 002 2h2m8-16h2a2 2 0 012 2v2m-4 12h2a2 2 0 002-2v-2"></path>
-                    </svg>
-                    <span id="label-fit">Adatta</span>
-                </button>
+        <!-- Input file nascosto per permettere all'utente di caricare una foto locale -->
+        <input id="file-input" type="file" accept="image/*" class="hidden">
 
-                <!-- Divisore verticale sottile -->
-                <div class="w-px h-5 bg-white/20"></div>
+        <!-- Barra dei controlli discreta in basso al centro (stile glassmorphism) -->
+        <div id="controls-container" class="fixed bottom-4 sm:bottom-6 left-1/2 -translate-x-1/2 z-50 max-w-[95vw] transition-all duration-300 ease-out opacity-100">
+            <div id="controls-bar" class="flex flex-wrap items-center justify-center gap-1.5 sm:gap-2 bg-black/70 backdrop-blur-md border border-white/15 rounded-2xl sm:rounded-full px-3 py-2 shadow-2xl">
+                <!-- Controlli di Zoom: Riduci (-), Slider, Ingrandisci (+), Percentuale -->
+                <div class="flex items-center gap-1 sm:gap-2">
+                    <button id="btn-zoom-out" type="button" title="Riduci zoom (-)" aria-label="Riduci zoom" class="p-2 rounded-full text-white/90 hover:text-white hover:bg-white/15 active:scale-95 transition-all cursor-pointer">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M20 12H4"></path>
+                        </svg>
+                    </button>
 
-                <!-- Pulsante per attivare/disattivare lo schermo intero (Fullscreen API) -->
-                <button id="btn-fullscreen" type="button" title="Attiva o disattiva schermo intero" aria-label="Attiva o disattiva schermo intero" class="flex items-center gap-2 px-3.5 py-2 rounded-full text-xs sm:text-sm font-medium text-white/90 hover:text-white hover:bg-white/15 active:scale-95 transition-all cursor-pointer">
-                    <!-- Icona Entra in Fullscreen -->
-                    <svg id="icon-fs-enter" class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 3.75v4.5m0-4.5h4.5m-4.5 0L9 9M3.75 20.25v-4.5m0 4.5h4.5m-4.5 0L9 15M20.25 3.75h-4.5m4.5 0v4.5m0-4.5L15 9m5.25 11.25h-4.5m4.5 0v-4.5m0 4.5L15 15"></path>
-                    </svg>
-                    <!-- Icona Esci da Fullscreen (nascosta di default) -->
-                    <svg id="icon-fs-exit" class="w-4 h-4 shrink-0 hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 9V4.5M9 9H4.5M9 9L3.75 3.75M9 15v4.5M9 15H4.5M9 15l-5.25 5.25M15 9h4.5M15 9V4.5M15 9l5.25-5.25M15 15h4.5M15 15v4.5m0-4.5l5.25 5.25"></path>
-                    </svg>
-                    <span id="label-fullscreen">Schermo intero</span>
-                </button>
+                    <input id="zoom-slider" type="range" min="25" max="400" step="5" value="100" aria-label="Livello di zoom" class="w-20 sm:w-28 md:w-36 h-1.5 bg-white/25 rounded-lg appearance-none cursor-pointer accent-white">
+
+                    <button id="btn-zoom-in" type="button" title="Ingrandisci zoom (+)" aria-label="Ingrandisci zoom" class="p-2 rounded-full text-white/90 hover:text-white hover:bg-white/15 active:scale-95 transition-all cursor-pointer">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"></path>
+                        </svg>
+                    </button>
+
+                    <!-- Indicatore percentuale cliccabile per resettare al 100% -->
+                    <button id="btn-zoom-percent" type="button" title="Clicca per ripristinare al 100% (0)" aria-label="Percentuale zoom attuale, clicca per resettare" class="min-w-[3.2rem] px-2 py-1 rounded-full text-xs font-medium text-white/90 hover:text-white hover:bg-white/15 tabular-nums transition-all cursor-pointer">
+                        100%
+                    </button>
+                </div>
+
+                <!-- Divisore verticale -->
+                <div class="hidden sm:block w-px h-5 bg-white/20"></div>
+
+                <!-- Pulsanti azione: Reset, Adatta/Riempi, Cambia Foto, Schermo intero -->
+                <div class="flex items-center gap-1 sm:gap-1.5">
+                    <!-- Pulsante Reset -->
+                    <button id="btn-reset" type="button" title="Ripristina dimensioni e posizione (0)" aria-label="Ripristina dimensioni e posizione" class="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-full text-xs font-medium text-white/90 hover:text-white hover:bg-white/15 active:scale-95 transition-all cursor-pointer">
+                        <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
+                        </svg>
+                        <span class="hidden md:inline">Reset</span>
+                    </button>
+
+                    <!-- Pulsante per alternare tra 'contain' (Adatta) e 'cover' (Riempi) -->
+                    <button id="btn-fit" type="button" title="Alterna tra Adatta e Riempi" aria-label="Alterna modalità di adattamento immagine" class="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-full text-xs font-medium text-white/90 hover:text-white hover:bg-white/15 active:scale-95 transition-all cursor-pointer">
+                        <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M4 8V6a2 2 0 012-2h2M4 16v2a2 2 0 002 2h2m8-16h2a2 2 0 012 2v2m-4 12h2a2 2 0 002-2v-2"></path>
+                        </svg>
+                        <span id="label-fit">Riempi</span>
+                    </button>
+
+                    <!-- Pulsante per caricare una foto locale -->
+                    <button id="btn-upload" type="button" title="Carica una foto dal dispositivo" aria-label="Cambia foto" class="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-full text-xs font-medium text-white/90 hover:text-white hover:bg-white/15 active:scale-95 transition-all cursor-pointer">
+                        <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
+                        </svg>
+                        <span class="hidden md:inline">Cambia foto</span>
+                    </button>
+
+                    <!-- Pulsante Schermo intero (Fullscreen API) -->
+                    <button id="btn-fullscreen" type="button" title="Attiva o disattiva schermo intero (F)" aria-label="Attiva o disattiva schermo intero" class="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-full text-xs font-medium text-white/90 hover:text-white hover:bg-white/15 active:scale-95 transition-all cursor-pointer">
+                        <svg id="icon-fs-enter" class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 3.75v4.5m0-4.5h4.5m-4.5 0L9 9M3.75 20.25v-4.5m0 4.5h4.5m-4.5 0L9 15M20.25 3.75h-4.5m4.5 0v4.5m0-4.5L15 9m5.25 11.25h-4.5m4.5 0v-4.5m0 4.5L15 15"></path>
+                        </svg>
+                        <svg id="icon-fs-exit" class="w-3.5 h-3.5 shrink-0 hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 9V4.5M9 9H4.5M9 9L3.75 3.75M9 15v4.5M9 15H4.5M9 15l-5.25 5.25M15 9h4.5M15 9V4.5M15 9l5.25-5.25M15 15h4.5M15 15v4.5m0-4.5l5.25 5.25"></path>
+                        </svg>
+                        <span id="label-fullscreen" class="hidden sm:inline">Schermo intero</span>
+                    </button>
+                </div>
             </div>
         </div>
 
-        <!-- Notifica discreta (toast) per eventuali messaggi di stato o errori -->
-        <div id="toast" class="fixed bottom-20 right-6 z-50 px-4 py-2 rounded-xl bg-black/80 backdrop-blur-md border border-white/15 text-white text-xs sm:text-sm shadow-lg opacity-0 pointer-events-none transition-opacity duration-300"></div>
+        <!-- Notifica discreta (toast) per conferme o errori -->
+        <div id="toast" class="fixed top-6 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full bg-black/80 backdrop-blur-md border border-white/15 text-white text-xs sm:text-sm shadow-lg opacity-0 pointer-events-none transition-opacity duration-300"></div>
 
     </main>
 
     <script>
-        // Riferimenti agli elementi del DOM
+        // --- Riferimenti agli elementi del DOM ---
+        const viewport = document.getElementById('viewport');
+        const imageStage = document.getElementById('image-stage');
         const photo = document.getElementById('fullscreen-photo');
+        const fileInput = document.getElementById('file-input');
+
+        const controlsContainer = document.getElementById('controls-container');
+        const btnZoomOut = document.getElementById('btn-zoom-out');
+        const btnZoomIn = document.getElementById('btn-zoom-in');
+        const zoomSlider = document.getElementById('zoom-slider');
+        const btnZoomPercent = document.getElementById('btn-zoom-percent');
+        const btnReset = document.getElementById('btn-reset');
         const btnFit = document.getElementById('btn-fit');
         const labelFit = document.getElementById('label-fit');
+        const btnUpload = document.getElementById('btn-upload');
         const btnFullscreen = document.getElementById('btn-fullscreen');
         const labelFullscreen = document.getElementById('label-fullscreen');
         const iconFsEnter = document.getElementById('icon-fs-enter');
         const iconFsExit = document.getElementById('icon-fs-exit');
-        const controlsBar = document.getElementById('controls-bar');
         const toast = document.getElementById('toast');
 
-        // Stato corrente della visualizzazione ('cover' = riempi, 'contain' = adatta)
-        let isCover = true;
+        // --- Stato dell'applicazione ---
+        const MIN_SCALE = 0.25;
+        const MAX_SCALE = 4.0;
+        const ZOOM_STEP = 0.15;
+
+        let scale = 1;
+        let translateX = 0;
+        let translateY = 0;
+        let isCover = false; // Default: false = 'object-contain' (Adatta, tutta visibile)
+
+        // Stato per il trascinamento (pan) con mouse o touch
+        let isDragging = false;
+        let startX = 0;
+        let startY = 0;
+
+        // Stato per il pinch-to-zoom su dispositivi touch
+        let initialPinchDistance = null;
+        let initialPinchScale = 1;
+
+        // Timer per toast e scomparsa automatica dei controlli
         let toastTimeout = null;
-        let touchHideTimeout = null;
+        let hideControlsTimeout = null;
+        let isHoveringControls = false;
 
         /**
-         * Mostra un breve messaggio discreto senza usare alert()
-         * @param {string} message - Testo da visualizzare
+         * Mostra una notifica discreta (toast) senza usare alert()
+         * @param {string} message - Messaggio da mostrare
          */
         function showToast(message) {
             toast.textContent = message;
@@ -101,11 +172,53 @@
             toastTimeout = setTimeout(() => {
                 toast.classList.remove('opacity-100');
                 toast.classList.add('opacity-0');
-            }, 2500);
+            }, 2200);
         }
 
         /**
-         * Alterna la modalità di adattamento dell'immagine tra 'cover' e 'contain'
+         * Applica la trasformazione CSS (spostamento + zoom) all'immagine e aggiorna la UI
+         * @param {boolean} smooth - Se true mantiene la transizione fluida, se false la disabilita (es. durante il drag)
+         */
+        function applyTransform(smooth = true) {
+            if (smooth) {
+                photo.classList.add('transition-transform', 'duration-150');
+            } else {
+                photo.classList.remove('transition-transform', 'duration-150');
+            }
+
+            photo.style.transform = `translate3d(${translateX}px, ${translateY}px, 0) scale(${scale})`;
+
+            const percent = Math.round(scale * 100);
+            zoomSlider.value = percent;
+            btnZoomPercent.textContent = `${percent}%`;
+        }
+
+        /**
+         * Imposta un nuovo livello di zoom entro i limiti consentiti
+         * @param {number} newScale - Nuovo fattore di scala (es. 1.5 = 150%)
+         * @param {boolean} smooth - Transizione fluida
+         */
+        function setZoom(newScale, smooth = true) {
+            scale = Math.min(MAX_SCALE, Math.max(MIN_SCALE, newScale));
+            // Se si torna a <= 100% e non si sta trascinando, centra leggermente se necessario
+            applyTransform(smooth);
+        }
+
+        /**
+         * Ripristina zoom al 100% e centra l'immagine
+         */
+        function resetView(notify = true) {
+            scale = 1;
+            translateX = 0;
+            translateY = 0;
+            applyTransform(true);
+            if (notify) {
+                showToast('Visualizzazione ripristinata (100%)');
+            }
+        }
+
+        /**
+         * Alterna la modalità di adattamento tra 'object-contain' (Adatta) e 'object-cover' (Riempi)
          */
         function toggleFitMode() {
             isCover = !isCover;
@@ -123,7 +236,7 @@
         }
 
         /**
-         * Aggiorna l'interfaccia del pulsante Fullscreen in base allo stato attuale
+         * Aggiorna icona e testo del pulsante schermo intero
          */
         function updateFullscreenUI() {
             const isFullscreen = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
@@ -160,27 +273,177 @@
                     }
                 }
             } catch (err) {
-                // Gestione sicura nel caso l'ambiente (es. iframe) blocchi il fullscreen
                 showToast('Impossibile attivare lo schermo intero in questa finestra');
             }
         }
 
-        // Event listener per i pulsanti
+        // --- Gestione visibilità automatica della barra dei controlli ---
+        function showControls() {
+            controlsContainer.classList.remove('opacity-0', 'pointer-events-none', 'translate-y-2');
+            controlsContainer.classList.add('opacity-100', 'translate-y-0');
+
+            clearTimeout(hideControlsTimeout);
+            if (!isHoveringControls) {
+                hideControlsTimeout = setTimeout(() => {
+                    if (!isHoveringControls) {
+                        controlsContainer.classList.remove('opacity-100', 'translate-y-0');
+                        controlsContainer.classList.add('opacity-0', 'pointer-events-none', 'translate-y-2');
+                    }
+                }, 3000);
+            }
+        }
+
+        controlsContainer.addEventListener('mouseenter', () => {
+            isHoveringControls = true;
+            clearTimeout(hideControlsTimeout);
+            showControls();
+        });
+
+        controlsContainer.addEventListener('mouseleave', () => {
+            isHoveringControls = false;
+            showControls();
+        });
+
+        // Mostra i controlli al movimento del mouse o al tocco
+        window.addEventListener('mousemove', showControls);
+        window.addEventListener('touchstart', showControls, { passive: true });
+
+        // --- Event Listener dei pulsanti ---
+        btnZoomIn.addEventListener('click', () => setZoom(scale + ZOOM_STEP, true));
+        btnZoomOut.addEventListener('click', () => setZoom(scale - ZOOM_STEP, true));
+        btnZoomPercent.addEventListener('click', () => resetView(true));
+        btnReset.addEventListener('click', () => resetView(true));
         btnFit.addEventListener('click', toggleFitMode);
         btnFullscreen.addEventListener('click', toggleFullscreen);
+
+        // Slider continuo dello zoom
+        zoomSlider.addEventListener('input', (e) => {
+            const val = parseFloat(e.target.value) / 100;
+            setZoom(val, false);
+        });
+
+        // Caricamento foto locale
+        btnUpload.addEventListener('click', () => fileInput.click());
+        fileInput.addEventListener('change', (e) => {
+            const file = e.target.files && e.target.files[0];
+            if (!file) return;
+            const objectUrl = URL.createObjectURL(file);
+            photo.src = objectUrl;
+            resetView(false);
+            showToast(`Foto caricata: ${file.name}`);
+            // Resetta il valore per permettere di ricaricare lo stesso file se necessario
+            fileInput.value = '';
+        });
+
+        // --- Zoom con rotella del mouse (Desktop) ---
+        viewport.addEventListener('wheel', (e) => {
+            e.preventDefault();
+            showControls();
+            const delta = e.deltaY < 0 ? 0.1 : -0.1;
+            setZoom(scale + delta, false);
+        }, { passive: false });
+
+        // --- Doppio clic sull'immagine: alterna tra 100% (reset) e 150% ---
+        imageStage.addEventListener('dblclick', () => {
+            if (scale !== 1 || translateX !== 0 || translateY !== 0) {
+                resetView(true);
+            } else {
+                setZoom(1.5, true);
+                showToast('Zoom: 150%');
+            }
+        });
+
+        // --- Drag & Pan con Mouse ---
+        imageStage.addEventListener('mousedown', (e) => {
+            if (e.button !== 0) return; // Solo tasto sinistro
+            isDragging = true;
+            startX = e.clientX - translateX;
+            startY = e.clientY - translateY;
+            photo.classList.remove('transition-transform', 'duration-150');
+        });
+
+        window.addEventListener('mousemove', (e) => {
+            if (!isDragging) return;
+            translateX = e.clientX - startX;
+            translateY = e.clientY - startY;
+            applyTransform(false);
+        });
+
+        window.addEventListener('mouseup', () => {
+            isDragging = false;
+        });
+
+        // --- Touch: Drag (1 dito) e Pinch-to-Zoom (2 dita) ---
+        function getTouchDistance(touches) {
+            const dx = touches[0].clientX - touches[1].clientX;
+            const dy = touches[0].clientY - touches[1].clientY;
+            return Math.hypot(dx, dy);
+        }
+
+        imageStage.addEventListener('touchstart', (e) => {
+            if (e.touches.length === 1) {
+                isDragging = true;
+                startX = e.touches[0].clientX - translateX;
+                startY = e.touches[0].clientY - translateY;
+            } else if (e.touches.length === 2) {
+                isDragging = false;
+                initialPinchDistance = getTouchDistance(e.touches);
+                initialPinchScale = scale;
+            }
+        }, { passive: true });
+
+        imageStage.addEventListener('touchmove', (e) => {
+            if (e.touches.length === 1 && isDragging) {
+                e.preventDefault();
+                translateX = e.touches[0].clientX - startX;
+                translateY = e.touches[0].clientY - startY;
+                applyTransform(false);
+            } else if (e.touches.length === 2 && initialPinchDistance) {
+                e.preventDefault();
+                const currentDistance = getTouchDistance(e.touches);
+                const pinchRatio = currentDistance / initialPinchDistance;
+                setZoom(initialPinchScale * pinchRatio, false);
+            }
+        }, { passive: false });
+
+        imageStage.addEventListener('touchend', (e) => {
+            if (e.touches.length < 2) {
+                initialPinchDistance = null;
+            }
+            if (e.touches.length === 0) {
+                isDragging = false;
+            }
+        });
+
+        // --- Tasti rapidi da tastiera (+, -, 0, F) ---
+        window.addEventListener('keydown', (e) => {
+            if (e.target.tagName === 'INPUT' && e.target.type !== 'range') return;
+
+            if (e.key === '+' || e.key === '=') {
+                e.preventDefault();
+                setZoom(scale + ZOOM_STEP, true);
+                showControls();
+            } else if (e.key === '-' || e.key === '_') {
+                e.preventDefault();
+                setZoom(scale - ZOOM_STEP, true);
+                showControls();
+            } else if (e.key === '0') {
+                e.preventDefault();
+                resetView(true);
+                showControls();
+            } else if (e.key === 'f' || e.key === 'F') {
+                e.preventDefault();
+                toggleFullscreen();
+                showControls();
+            }
+        });
 
         // Ascolta i cambiamenti di stato del fullscreen (es. tasto ESC)
         document.addEventListener('fullscreenchange', updateFullscreenUI);
         document.addEventListener('webkitfullscreenchange', updateFullscreenUI);
 
-        // Supporto per dispositivi touch: un tocco sullo schermo mostra temporaneamente i controlli
-        document.addEventListener('touchstart', () => {
-            controlsBar.classList.add('opacity-100');
-            clearTimeout(touchHideTimeout);
-            touchHideTimeout = setTimeout(() => {
-                controlsBar.classList.remove('opacity-100');
-            }, 3000);
-        }, { passive: true });
+        // Avvio iniziale: mostra i controlli all'apertura e avvia il timer di dissolvenza
+        showControls();
     </script>
 
 <script src="./script.js"></script></body></html>
